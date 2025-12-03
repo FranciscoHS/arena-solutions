@@ -62,3 +62,111 @@ print(sorted_vocab[990:1010])
 print()
 print(sorted_vocab[-20:])
 
+reference_text = "This is terribly confusing"
+tokens = reference_gpt2.to_tokens(reference_text).to(device)
+print(tokens)
+print(tokens.shape)
+print(reference_gpt2.to_str_tokens(tokens))
+
+# this runs the model on the (tokenized) input sequence
+logits, cache = reference_gpt2.run_with_cache(tokens)
+# From our input of shape [batch, seq_len], we get output of shape [batch, seq_len, vocab_size]. 
+# The [i, j, :]-th element of our output is a vector of logits representing our prediction for the j+1-th token in the i-th sequence.
+print(logits.shape)
+
+# now we go from logits to probabilities using softmax
+# naturally this does not change the shape, just normalizes the values along the last dimension
+probs = logits.softmax(dim=-1)
+print(probs.shape)
+
+# this gets the most likely next token (the one with highest probability) for the last position in the sequence
+next_token = logits[0, -1].argmax(dim=-1)
+# and this converts it to a string
+next_char = reference_gpt2.to_string(next_token)
+print(repr(next_char))
+
+# we can now feed this back into the model to get the token after that, and loop that process
+
+print(f"Sequence so far: {reference_gpt2.to_string(tokens)[0]!r}")
+
+for i in range(10):
+    print(f"{tokens.shape[-1] + 1}th char = {next_char!r}")
+    # Define new input sequence, by appending the previously generated token
+    tokens = t.cat([tokens, next_token[None, None]], dim=-1)
+    # Pass our new sequence through the model, to get new output
+    logits = reference_gpt2(tokens)
+    # Get the predicted token at the end of our sequence
+    next_token = logits[0, -1].argmax(dim=-1)
+    # Decode and print the result
+    next_char = reference_gpt2.to_string(next_token)
+
+# shapes of activations of our model
+for activation_name, activation in cache.items():
+    # Only print for first layer
+    if ".0." in activation_name or "blocks" not in activation_name:
+        print(f"{activation_name:30} {tuple(activation.shape)}")
+
+# As a reference - note there's a lot of stuff we don't care about in here, to do with library internals or other architectures
+print(reference_gpt2.cfg)
+# This indeed a lot of stuff!
+
+@dataclass
+class Config:
+    d_model: int = 768
+    debug: bool = True
+    layer_norm_eps: float = 1e-5
+    d_vocab: int = 50257
+    init_range: float = 0.02
+    n_ctx: int = 1024
+    d_head: int = 64
+    d_mlp: int = 3072
+    n_heads: int = 12
+    n_layers: int = 12
+
+
+cfg = Config()
+print(cfg)
+
+def rand_float_test(cls, shape):
+    cfg = Config(debug=True)
+    layer = cls(cfg).to(device)
+    random_input = t.randn(shape).to(device)
+    print("Input shape:", random_input.shape)
+    output = layer(random_input)
+    if isinstance(output, tuple):
+        output = output[0]
+    print("Output shape:", output.shape, "\n")
+
+
+def rand_int_test(cls, shape):
+    cfg = Config(debug=True)
+    layer = cls(cfg).to(device)
+    random_input = t.randint(100, 1000, shape).to(device)
+    print("Input shape:", random_input.shape)
+    output = layer(random_input)
+    if isinstance(output, tuple):
+        output = output[0]
+    print("Output shape:", output.shape, "\n")
+
+
+def load_gpt2_test(cls, gpt2_layer, input):
+    cfg = Config(debug=True)
+    layer = cls(cfg).to(device)
+    layer.load_state_dict(gpt2_layer.state_dict(), strict=False)
+    print("Input shape:", input.shape)
+    orig_input = input.clone()
+    output = layer(orig_input)
+    assert t.allclose(input, orig_input), "Input has been modified, make sure operations are not done in place"
+    if isinstance(output, tuple):
+        output = output[0]
+    print("Output shape:", output.shape)
+    try:
+        reference_output = gpt2_layer(input)
+    except:
+        reference_output = gpt2_layer(input, input, input)
+    print("Reference output shape:", reference_output.shape, "\n")
+    comparison = t.isclose(output, reference_output, atol=1e-4, rtol=1e-3)
+    print(f"{comparison.sum() / comparison.numel():.2%} of the values are correct\n")
+    assert 1 - (comparison.sum() / comparison.numel()) < 1e-5, (
+        "More than 0.01% of the values are incorrect"
+    )
