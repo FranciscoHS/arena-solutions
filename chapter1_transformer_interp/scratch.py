@@ -37,6 +37,10 @@ import part1_transformer_from_scratch.solutions as solutions
 import part1_transformer_from_scratch.tests as tests
 from plotly_utils import imshow
 
+# Import my code
+from chapter1_transformer_interp.my_transformer import LayerNorm, Config
+
+
 MAIN = __name__ == "__main__"
 
 # loads up the GPT-2 small model
@@ -110,23 +114,6 @@ for activation_name, activation in cache.items():
 print(reference_gpt2.cfg)
 # This indeed a lot of stuff!
 
-@dataclass
-class Config:
-    d_model: int = 768
-    debug: bool = True
-    layer_norm_eps: float = 1e-5
-    d_vocab: int = 50257
-    init_range: float = 0.02
-    n_ctx: int = 1024
-    d_head: int = 64
-    d_mlp: int = 3072
-    n_heads: int = 12
-    n_layers: int = 12
-
-
-cfg = Config()
-print(cfg)
-
 def rand_float_test(cls, shape):
     cfg = Config(debug=True)
     layer = cls(cfg).to(device)
@@ -170,3 +157,16 @@ def load_gpt2_test(cls, gpt2_layer, input):
     assert 1 - (comparison.sum() / comparison.numel()) < 1e-5, (
         "More than 0.01% of the values are incorrect"
     )
+
+# first entry is batch size, second sequence length, then d_model
+test_params_rand = [2, 4, 768]
+
+# this just checks we get the right dimensions after LayerNorming
+rand_float_test(LayerNorm, test_params_rand)
+
+# same, but when the input is ints rather than floats
+rand_int_test(LayerNorm, test_params_rand)
+
+# and now we check whether our implementation matches that of GPT2
+test_input = t.randn(1, 10, 768).to(device)
+load_gpt2_test(LayerNorm, reference_gpt2.ln_final, test_input)

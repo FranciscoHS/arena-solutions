@@ -1,10 +1,9 @@
 import torch as t
 import torch.nn as nn
 from jaxtyping import Float, Int
-from torch import Tensor
+from torch import Tensor, sqrt
 from dataclasses import dataclass
 
-# If you're keeping Config in this file
 @dataclass
 class Config:
     d_model: int = 768
@@ -31,4 +30,7 @@ class LayerNorm(nn.Module):
     def forward(
         self, residual: Float[Tensor, "batch posn d_model"]
     ) -> Float[Tensor, "batch posn d_model"]:
-        raise NotImplementedError()
+            residual = residual.float()
+            mean = residual.mean(dim=-1, keepdim=True)
+            variance = residual.var(dim=-1, keepdim=True, unbiased=False)
+            return (residual - mean) / sqrt(variance + self.cfg.layer_norm_eps) * self.w + self.b
