@@ -1,3 +1,8 @@
+## 2025-12-09
+Yesterday and today I implemented LayerNorm, Embed, and got started thinking about PosEmbed. These are all fairly simple operations and I understand what they're doing in linear algebra terms. However, the translation to torch tensors is still not obvious to me! Work in progress, need to keep practicing.
+
+On the need for PosEmbed: a transformer's architecture, and the attention mechanism in particular, has no concept of position; it is equivariant. It cannot distinguish "The man bit the dog" and "The dog bit the man" - they're the same input tokens! However, these sentences obviously mean different things. The positional encoding adds one vector for each input token (directly summed to the residual elementwise) so as to allow the model to distinguish them. These vectors are usually learned in modern transformer architectures. 
+
 ## 2025-12-03
 Annotated picture of a transformer architecture: https://raw.githubusercontent.com/chloeli-15/ARENA_img/main/img/transformer-full-updated.png. Seems valuable for future reference.
 

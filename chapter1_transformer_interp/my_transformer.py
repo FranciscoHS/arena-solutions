@@ -56,3 +56,51 @@ class LayerNorm(nn.Module):
             mean = residual.mean(dim=-1, keepdim=True)
             variance = residual.var(dim=-1, keepdim=True, unbiased=False)
             return (residual - mean) / sqrt(variance + self.cfg.layer_norm_eps) * self.w + self.b
+    
+
+class Embed(nn.Module):
+    """
+    Class implementing token embedding, effectively a look-up table from tokens to residual stream vectors.
+
+    Parameters
+    ----------
+    cfg : `Config` object
+        Model configuration
+    """
+    def __init__(self, cfg: Config):
+        super().__init__()
+        self.cfg = cfg
+        self.W_E = nn.Parameter(t.empty((cfg.d_vocab, cfg.d_model)))
+        nn.init.normal_(self.W_E, std=self.cfg.init_range)
+
+    def forward(
+        self, tokens: Int[Tensor, "batch position"]
+    ) -> Float[Tensor, "batch position d_model"]:
+        """
+        Implements forward pass of Embed. In linear algebra terms, this multiplies the embedding matrix `W_E`
+        by one-hot vectors of token indices. This can apparently be done super simply in torch language.
+
+        Parameters
+        ----------
+        tokens : torch.Tensor
+            Input tensor of shape (batch_size, seq_len)            
+
+        Returns
+        -------
+        torch.Tensor
+            Output tensor of shape (batch_size, seq_len, d_model)
+        """
+        return self.W_E[tokens]
+
+
+class PosEmbed(nn.Module):
+    def __init__(self, cfg: Config):
+        super().__init__()
+        self.cfg = cfg
+        self.W_pos = nn.Parameter(t.empty((cfg.n_ctx, cfg.d_model)))
+        nn.init.normal_(self.W_pos, std=self.cfg.init_range)
+
+    def forward(
+        self, tokens: Int[Tensor, "batch position"]
+    ) -> Float[Tensor, "batch position d_model"]:
+        raise NotImplementedError()

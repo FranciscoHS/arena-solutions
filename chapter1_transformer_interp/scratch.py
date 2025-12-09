@@ -1,6 +1,21 @@
-import math
+# %%
+%load_ext autoreload
+%autoreload 2
+
+# %%
 import os
 import sys
+
+# Set working directory for ARENA's solutions.py to find its chapter
+os.chdir(os.path.expanduser("~/ARENA_3.0/chapter1_transformer_interp/exercises"))
+
+# Add my code to the path
+sys.path.insert(0, os.path.expanduser("~/arena-solutions"))
+
+# Add ARENA exercises to the path
+sys.path.append(os.path.expanduser("~/ARENA_3.0/chapter1_transformer_interp/exercises"))
+
+import math
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,21 +40,13 @@ from transformers.models.gpt2.tokenization_gpt2_fast import GPT2TokenizerFast
 # Set device
 device = t.device("cuda" if t.cuda.is_available() else "cpu")
 
-# Point to ARENA repo for utilities
-arena_root = Path.home() / "ARENA_3.0"
-chapter = "chapter1_transformer_interp"
-section = "part1_transformer_from_scratch"
-exercises_dir = arena_root / chapter / "exercises"
-sys.path.append(str(exercises_dir))
-
 # Import ARENA utilities
 import part1_transformer_from_scratch.solutions as solutions
 import part1_transformer_from_scratch.tests as tests
 from plotly_utils import imshow
 
 # Import my code
-from chapter1_transformer_interp.my_transformer import LayerNorm, Config
-
+from chapter1_transformer_interp.my_transformer import LayerNorm, Config, Embed
 
 MAIN = __name__ == "__main__"
 
@@ -171,3 +178,6 @@ rand_int_test(LayerNorm, test_params_rand)
 test_input = t.randn(1, 10, 768).to(device)
 
 load_gpt2_test(LayerNorm, reference_gpt2.ln_final, test_input)
+
+rand_int_test(Embed, [2, 4])
+load_gpt2_test(Embed, reference_gpt2.embed, tokens)
