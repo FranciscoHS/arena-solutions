@@ -169,4 +169,5 @@ rand_int_test(LayerNorm, test_params_rand)
 
 # and now we check whether our implementation matches that of GPT2
 test_input = t.randn(1, 10, 768).to(device)
+
 load_gpt2_test(LayerNorm, reference_gpt2.ln_final, test_input)

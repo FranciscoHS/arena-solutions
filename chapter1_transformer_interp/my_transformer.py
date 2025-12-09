@@ -21,6 +21,15 @@ class Config:
 device = t.device("cuda" if t.cuda.is_available() else "cpu")
 
 class LayerNorm(nn.Module):
+    """
+    Class implementing LayerNorm as described in https://arxiv.org/abs/1607.06450.
+    We use a biased estimator for the variance as it often has lower total MSE.
+
+    Parameters
+    ----------
+    cfg : `Config` object
+        Model configuration
+    """
     def __init__(self, cfg: Config):
         super().__init__()
         self.cfg = cfg
@@ -30,6 +39,19 @@ class LayerNorm(nn.Module):
     def forward(
         self, residual: Float[Tensor, "batch posn d_model"]
     ) -> Float[Tensor, "batch posn d_model"]:
+            """
+            Implements forward pass of LayerNorm. Computes mean and variance along last `d_model` dimensions.
+
+            Parameters
+            ----------
+            residual : torch.Tensor
+                Input tensor of shape (batch_size, seq_len, d_model)            
+
+            Returns
+            -------
+            torch.Tensor
+                Output tensor of shape (batch_size, seq_len, d_model) with mean zero and variance one
+            """
             residual = residual.float()
             mean = residual.mean(dim=-1, keepdim=True)
             variance = residual.var(dim=-1, keepdim=True, unbiased=False)
