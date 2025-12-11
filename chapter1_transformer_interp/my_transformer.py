@@ -1,5 +1,6 @@
 import torch as t
 import torch.nn as nn
+import einops
 from jaxtyping import Float, Int
 from torch import Tensor, sqrt
 from dataclasses import dataclass
@@ -94,13 +95,54 @@ class Embed(nn.Module):
 
 
 class PosEmbed(nn.Module):
+    """
+    Class implementing positional embedding, a look-up table from positions to residual stream vectors.
+    
+    Parameters
+    ----------
+    cfg : `Config` object
+        Model configuration
+    """
     def __init__(self, cfg: Config):
         super().__init__()
         self.cfg = cfg
         self.W_pos = nn.Parameter(t.empty((cfg.n_ctx, cfg.d_model)))
         nn.init.normal_(self.W_pos, std=self.cfg.init_range)
-
+    
     def forward(
         self, tokens: Int[Tensor, "batch position"]
     ) -> Float[Tensor, "batch position d_model"]:
+        """
+        Implements forward pass of PosEmbed. Returns positional embeddings for each position in the sequence,
+        repeated across the batch dimension. The same positional embeddings apply to all sequences in the batch.
+        
+        Parameters
+        ----------
+        tokens : torch.Tensor
+            Input tensor of shape (batch_size, seq_len), used only to determine sequence length
+            
+        Returns
+        -------
+        torch.Tensor
+            Output tensor of shape (batch_size, seq_len, d_model)
+        """
+        batch, seq_len = tokens.shape
+        return einops.repeat(self.W_pos[:seq_len], "seq d_model -> batch seq d_model", batch=batch)
+    
+
+class Attention(nn.Module):
+    IGNORE: Float[Tensor, ""]
+
+    def __init__(self, cfg: Config):
+        super().__init__()
+        self.cfg = cfg
+        self.register_buffer("IGNORE", t.tensor(float("-inf"), dtype=t.float32, device=device))
+
+    def apply_causal_mask(
+        self,
+        attn_scores: Float[Tensor, "batch n_heads query_pos key_pos"],
+    ) -> Float[Tensor, "batch n_heads query_pos key_pos"]:
+        """
+        Applies a causal mask to attention scores, and returns masked scores.
+        """
         raise NotImplementedError()

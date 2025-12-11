@@ -46,7 +46,7 @@ import part1_transformer_from_scratch.tests as tests
 from plotly_utils import imshow
 
 # Import my code
-from chapter1_transformer_interp.my_transformer import LayerNorm, Config, Embed
+from chapter1_transformer_interp.my_transformer import LayerNorm, Config, Embed, PosEmbed, Attention
 
 MAIN = __name__ == "__main__"
 
@@ -179,5 +179,13 @@ test_input = t.randn(1, 10, 768).to(device)
 
 load_gpt2_test(LayerNorm, reference_gpt2.ln_final, test_input)
 
+# similar tests for Embed
 rand_int_test(Embed, [2, 4])
 load_gpt2_test(Embed, reference_gpt2.embed, tokens)
+
+# and again for PosEmbed
+rand_int_test(PosEmbed, [2, 4])
+load_gpt2_test(PosEmbed, reference_gpt2.pos_embed, tokens)
+
+# now testing causal mask
+tests.test_causal_mask(Attention.apply_causal_mask)
